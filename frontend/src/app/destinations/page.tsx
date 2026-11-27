@@ -271,19 +271,19 @@ function DestinationsContent() {
               className="group bg-white dark:bg-[#141720] border border-[#EBE6DC] dark:border-[#1e2434] rounded-3xl overflow-hidden hover:border-emerald-600/40 dark:hover:border-emerald-500/40 hover-lift transition-smooth flex flex-col shadow-xs"
             >
               {/* Image Box */}
-              <div className="relative h-72 w-full overflow-hidden bg-stone-100 dark:bg-stone-900">
+              <div className="relative h-64 w-full overflow-hidden bg-stone-100 dark:bg-stone-900">
                 <ImageWithFallback
                   src={tour.coverImageUrl}
                   fallbackSrc="https://images.unsplash.com/photo-1596895111956-bf1cf0599ce5?auto=format&fit=crop&w=1200&q=80"
                   alt={tour.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-stone-950/85 via-transparent to-transparent opacity-90" />
+                <div className="absolute inset-0 bg-gradient-to-t from-stone-950/60 via-transparent to-transparent" />
 
-                {/* Top Overlay: Location on Left + Badges & Quick Actions on Right (Never Collides) */}
-                <div className="absolute top-3.5 left-3.5 right-3.5 flex items-start justify-between gap-2 z-10 pointer-events-none">
+                {/* Clean Top Overlay: Location on Left + Quick Actions on Right */}
+                <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2 z-10 pointer-events-none">
                   <div className="min-w-0 flex-1 pr-1 pointer-events-auto">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-900/80 backdrop-blur-md text-stone-100 border border-white/20 shadow-sm max-w-full">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-stone-900/75 backdrop-blur-md text-stone-100 border border-white/15 shadow-sm max-w-full">
                       <MapPin className="h-3.5 w-3.5 text-amber-400 shrink-0" />
                       <span className="truncate" title={tour.destination}>
                         {tour.destination}
@@ -291,50 +291,41 @@ function DestinationsContent() {
                     </span>
                   </div>
 
-                  <div className="flex flex-col items-end gap-2 shrink-0 pointer-events-auto">
-                    <div className="flex items-center gap-1.5">
-                      {tour.isFeatured && (
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500 text-stone-950 shadow-xs whitespace-nowrap">
-                          Featured
-                        </span>
-                      )}
-                      <span className="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-stone-900/80 backdrop-blur-sm text-stone-100 border border-white/20 shadow-xs whitespace-nowrap">
-                        {tour.difficulty}
-                      </span>
-                    </div>
+                  <div className="shrink-0 pointer-events-auto">
                     <TourQuickActions tour={tour} />
                   </div>
-                </div>
-
-                {/* Duration & Group Size Overlay */}
-                <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs sm:text-sm text-white font-medium">
-                  <span className="flex items-center gap-1.5 drop-shadow">
-                    <Clock className="h-4 w-4 text-amber-300" />
-                    {tour.durationDays} Days / {tour.durationNights} Nights
-                  </span>
-                  <span className="flex items-center gap-1.5 drop-shadow">
-                    <Users className="h-4 w-4 text-stone-200" />
-                    Max {tour.maxGroupSize} Guests
-                  </span>
                 </div>
               </div>
 
               {/* Card Body */}
-              <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between space-y-5">
+              <div className="p-6 flex-1 flex flex-col justify-between space-y-5">
                 <div className="space-y-3">
-                  {/* Rating & Region */}
-                  <div className="flex items-center justify-between text-xs sm:text-sm">
-                    <div className="flex items-center text-amber-600 dark:text-amber-400">
-                      <Star className="h-4 w-4 fill-amber-500 text-amber-500" />
-                      <span className="ml-1.5 font-bold text-stone-900 dark:text-stone-100">{(tour.averageRating ?? 4.9).toFixed(1)}</span>
-                      <span className="text-stone-400 mx-1.5">•</span>
-                      <span className="text-stone-500 dark:text-stone-400">{tour.totalReviews ?? 14} reviews</span>
+                  {/* Meta row */}
+                  <div className="flex items-center justify-between gap-2 text-xs text-stone-500 dark:text-stone-400">
+                    <div className="flex items-center gap-1.5">
+                      <Star className="h-3.5 w-3.5 fill-amber-500 text-amber-500" />
+                      <span className="font-bold text-stone-900 dark:text-stone-100">{(tour.averageRating ?? 4.9).toFixed(1)}</span>
+                      <span>({tour.totalReviews ?? 14})</span>
+                      <span>·</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        {tour.durationDays}D/{tour.durationNights}N
+                      </span>
                     </div>
-                    <span className="text-stone-500 dark:text-stone-400 font-medium">{tour.region}</span>
+                    <div className="flex items-center gap-1.5">
+                      {tour.isFeatured && (
+                        <span className="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold text-[10px] uppercase tracking-wider">
+                          Featured
+                        </span>
+                      )}
+                      <span className="px-2 py-0.5 rounded-md bg-stone-100 dark:bg-[#1a1f2e] text-stone-700 dark:text-stone-300 font-semibold text-[11px] uppercase tracking-wide">
+                        {tour.difficulty}
+                      </span>
+                    </div>
                   </div>
 
                   {/* Title */}
-                  <h3 className="text-xl sm:text-2xl font-serif font-bold text-stone-900 dark:text-stone-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors line-clamp-2 leading-snug">
+                  <h3 className="text-xl font-serif font-bold text-stone-900 dark:text-stone-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors line-clamp-2 leading-snug">
                     {tour.title}
                   </h3>
 
@@ -344,24 +335,12 @@ function DestinationsContent() {
                   </p>
                 </div>
 
-                {/* Highlights */}
-                {tour.highlights && tour.highlights.length > 0 && (
-                  <div className="space-y-2 border-t border-[#F0EBE1] dark:border-[#1e2434] pt-3.5">
-                    {tour.highlights.slice(0, 2).map((hl, i) => (
-                      <div key={i} className="flex items-start gap-2 text-xs sm:text-sm text-stone-600 dark:text-stone-300">
-                        <CheckCircle2 className="h-4 w-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
-                        <span className="line-clamp-1">{hl}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
                 {/* Price and CTA */}
-                <div className="pt-4 border-t border-[#F0EBE1] dark:border-[#1e2434] flex items-center justify-between">
+                <div className="pt-4 border-t border-[#F0EBE1] dark:border-[#1e2434] flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-[11px] text-stone-500 dark:text-stone-400 uppercase font-semibold tracking-wider">Per Person From</div>
+                    <div className="text-[11px] text-stone-500 dark:text-stone-400 uppercase font-semibold tracking-wider">Per Person</div>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-2xl sm:text-3xl font-extrabold text-stone-900 dark:text-stone-100">
+                      <span className="text-xl sm:text-2xl font-extrabold text-stone-900 dark:text-stone-100">
                         BDT {(tour.discountPrice ?? tour.basePrice).toLocaleString()}
                       </span>
                       {tour.discountPrice && (
@@ -397,8 +376,8 @@ function DestinationsContent() {
           <div className="flex items-center gap-1.5">
             {/* Prev Button */}
             <button
-              onClick={() => handlePageChange(currentPage - 1)}
-              disabled={currentPage === 1}
+              onClick={() => handlePageChange(safePage - 1)}
+              disabled={safePage === 1}
               className="px-3.5 py-2 rounded-xl bg-white dark:bg-[#10131c] border border-[#E5DFD5] dark:border-[#262d3d] text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-[#1a1f2e] disabled:opacity-40 disabled:pointer-events-none transition-colors flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -411,7 +390,7 @@ function DestinationsContent() {
                 key={pageNum}
                 onClick={() => handlePageChange(pageNum)}
                 className={`h-9 w-9 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
-                  currentPage === pageNum
+                  safePage === pageNum
                     ? "bg-emerald-600 text-white shadow-xs"
                     : "bg-white dark:bg-[#10131c] border border-[#E5DFD5] dark:border-[#262d3d] text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-[#1a1f2e]"
                 }`}
@@ -422,8 +401,8 @@ function DestinationsContent() {
 
             {/* Next Button */}
             <button
-              onClick={() => handlePageChange(currentPage + 1)}
-              disabled={currentPage === totalPages}
+              onClick={() => handlePageChange(safePage + 1)}
+              disabled={safePage === totalPages}
               className="px-3.5 py-2 rounded-xl bg-white dark:bg-[#10131c] border border-[#E5DFD5] dark:border-[#262d3d] text-stone-700 dark:text-stone-300 hover:bg-stone-50 dark:hover:bg-[#1a1f2e] disabled:opacity-40 disabled:pointer-events-none transition-colors flex items-center gap-1 text-xs sm:text-sm font-medium cursor-pointer"
             >
               <span>Next</span>

@@ -9,9 +9,17 @@ import {
   Send,
   ShieldAlert,
   UserCheck,
+  Ticket,
+  CheckCircle2,
 } from "lucide-react";
 import { useSignalR } from "@/lib/signalr-context";
+import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/lib/toast-context";
+import {
+  ContactInquiryDto,
+  fetchContactInquiries,
+  updateContactInquiryStatus,
+} from "@/lib/api";
 
 export function SupportInboxTab() {
   const {
@@ -24,18 +32,28 @@ export function SupportInboxTab() {
     refreshSessions,
     replyToEscalatedSession,
   } = useSignalR();
+  const { token } = useAuth();
   const { toast } = useToast();
 
+  const [inboxSection, setInboxSection] = useState<"chats" | "tickets">("chats");
   const [filterMode, setFilterMode] = useState<"escalated" | "all">("escalated");
   const [replyText, setReplyText] = useState("");
   const [loadingSessions, setLoadingSessions] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
   const [sending, setSending] = useState(false);
+  const [tickets, setTickets] = useState<ContactInquiryDto[]>([]);
+  const [loadingTickets, setLoadingTickets] = useState(false);
+  const [updatingTicketId, setUpdatingTicketId] = useState<string | null>(null);
 
   const handleRefresh = async () => {
     try {
       setLoadingSessions(true);
       await refreshSessions();
+      if (token) {
+        setLoadingTickets(true);
+        const list = await fetchContactInquiries(token);
+        setTickets(list);
+      }
     } catch (err) {
       toast.error(
         "Failed to refresh inbox",
@@ -43,12 +61,32 @@ export function SupportInboxTab() {
       );
     } finally {
       setLoadingSessions(false);
+      setLoadingTickets(false);
     }
   };
 
   useEffect(() => {
     void refreshSessions().catch(() => {});
-  }, [refreshSessions]);
+    if (token) {
+      fetchContactInquiries(token)
+        .then(setTickets)
+        .catch(() => {});
+    }
+  }, [refreshSessions, token]);
+
+  const handleUpdateTicketStatus = async (id: string, nextStatus: string) => {
+    if (!token) return;
+    setUpdatingTicketId(id);
+    try {
+      const updated = await updateContactInquiryStatus(id, nextStatus, token);
+      setTickets((prev) => prev.map((t) => (t.id === id ? updated : t)));
+      toast.success("Ticket Updated", `Status set to ${nextStatus}.`);
+    } catch (err) {
+      toast.error("Update Failed", err instanceof Error ? err.message : "Could not update ticket.");
+    } finally {
+      setUpdatingTicketId(null);
+    }
+  };
 
   const displayedSessions =
     filterMode === "escalated"
@@ -102,42 +140,116 @@ export function SupportInboxTab() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-xl border border-[#E5DFD3] bg-white p-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl border border-[#E5DFD3] dark:border-[#262d3d] bg-white dark:bg-[#141720] p-1">
             <button
               type="button"
-              onClick={() => setFilterMode("escalated")}
+              onClick={() => setInboxSection("chats")}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                filterMode === "escalated"
-                  ? "bg-stone-900 text-white"
-                  : "text-stone-600 hover:text-stone-950"
+                inboxSection === "chats"
+                  ? "bg-emerald-600 text-white"
+                  : "text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white"
               }`}
             >
-              Escalated ({sessions.filter((s) => s.isEscalatedToHuman).length})
+              Live Chats ({sessions.filter((s) => s.isEscalatedToHuman).length})
             </button>
             <button
               type="button"
-              onClick={() => setFilterMode("all")}
+              onClick={() => setInboxSection("tickets")}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                filterMode === "all"
-                  ? "bg-stone-900 text-white"
-                  : "text-stone-600 hover:text-stone-950"
+                inboxSection === "tickets"
+                  ? "bg-emerald-600 text-white"
+                  : "text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white"
               }`}
             >
-              All ({sessions.length})
+              Desk Tickets ({tickets.length})
             </button>
           </div>
+          {inboxSection === "chats" && (
+            <div className="inline-flex rounded-xl border border-[#E5DFD3] dark:border-[#262d3d] bg-white dark:bg-[#141720] p-1">
+              <button
+                type="button"
+                onClick={() => setFilterMode("escalated")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  filterMode === "escalated"
+                    ? "bg-stone-900 dark:bg-emerald-600 text-white"
+                    : "text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white"
+                }`}
+              >
+                Escalated ({sessions.filter((s) => s.isEscalatedToHuman).length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilterMode("all")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  filterMode === "all"
+                    ? "bg-stone-900 dark:bg-emerald-600 text-white"
+                    : "text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white"
+                }`}
+              >
+                All ({sessions.length})
+              </button>
+            </div>
+          )}
           <button
             type="button"
             onClick={handleRefresh}
-            className="p-2 rounded-xl border border-[#E5DFD3] bg-white text-stone-600 hover:text-stone-950 transition-colors cursor-pointer"
+            className="p-2 rounded-xl border border-[#E5DFD3] dark:border-[#262d3d] bg-white dark:bg-[#141720] text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white transition-colors cursor-pointer"
             title="Refresh inbox"
           >
-            <RefreshCw className={`h-4 w-4 ${loadingSessions ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-4 w-4 ${loadingSessions || loadingTickets ? "animate-spin" : ""}`} />
           </button>
         </div>
       </div>
 
+      {inboxSection === "tickets" ? (
+        <div className="rounded-2xl border border-[#E5DFD3] dark:border-[#1e2434] bg-white dark:bg-[#141720] overflow-hidden divide-y divide-stone-100 dark:divide-[#1e2434]">
+          {tickets.length === 0 ? (
+            <div className="p-12 text-center space-y-2">
+              <Ticket className="h-8 w-8 text-stone-300 dark:text-stone-600 mx-auto" />
+              <p className="text-sm font-semibold text-stone-900 dark:text-stone-100">No Desk Tickets</p>
+              <p className="text-xs text-stone-500 dark:text-stone-400">
+                Contact form inquiries submitted from /contact will appear here.
+              </p>
+            </div>
+          ) : (
+            tickets.map((t) => (
+              <div key={t.id} className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                      #{t.ticketNumber}
+                    </span>
+                    <span className="text-sm font-bold text-stone-900 dark:text-stone-100">
+                      {t.subject}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-stone-100 dark:bg-[#1c2230] text-stone-700 dark:text-stone-300">
+                      {t.status}
+                    </span>
+                  </div>
+                  <p className="text-xs text-stone-600 dark:text-stone-300">{t.message}</p>
+                  <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                    {t.name} · {t.phone} · {t.division} · {new Date(t.createdAtUtc).toLocaleDateString()}
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {t.status !== "Resolved" && (
+                    <button
+                      type="button"
+                      disabled={updatingTicketId === t.id}
+                      onClick={() => void handleUpdateTicketStatus(t.id, "Resolved")}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>Resolve</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 min-h-[540px]">
         {/* Session Queue */}
         <div className="rounded-2xl border border-[#E5DFD3] dark:border-[#1e2434] bg-white dark:bg-[#0c0f16] overflow-hidden flex flex-col">
@@ -275,6 +387,7 @@ export function SupportInboxTab() {
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

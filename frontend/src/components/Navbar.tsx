@@ -182,13 +182,11 @@ export default function Navbar() {
   };
 
   const navLinks = [
-    { label: "Home", href: "/" },
     { label: "Destinations", href: "/destinations" },
+    { label: "Hotels", fullLabel: "Hotels Review", href: "/hotels" },
     { label: "Group Planner", href: "/planner" },
     { label: "Travel Tips", href: "/tips" },
-    { label: "Hotels", fullLabel: "Hotels Review", href: "/hotels" },
     { label: "Community", fullLabel: "Community / Forum", href: "/community" },
-    { label: "About Us", href: "/about" },
     { label: "Contact", href: "/contact" },
   ];
 
@@ -206,13 +204,13 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 w-full border-b border-[#EBE6DC] bg-[#FAF8F5]/95 backdrop-blur-md transition-all shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
+      <header className="sticky top-0 z-40 w-full border-b border-[#EBE6DC] dark:border-[#1e2434] bg-[#FAF8F5]/95 dark:bg-[#0b0d11]/95 backdrop-blur-md transition-all shadow-[0_2px_12px_rgba(0,0,0,0.03)]">
         {/* Full-width container consistent with page content */}
         <div className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-6 xl:px-10 2xl:px-14">
-          <div className="flex h-20 items-center justify-between gap-1.5 lg:gap-2 xl:gap-4">
+          <div className="flex h-20 items-center justify-between gap-2 lg:gap-4">
             {/* Text Logo: Traveller's */}
             <Link href="/" className="flex items-center gap-2 shrink-0 group">
-              <span className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 group-hover:text-stone-700 transition-colors whitespace-nowrap">
+              <span className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-stone-900 dark:text-stone-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors whitespace-nowrap">
                 Traveller&apos;s
               </span>
             </Link>

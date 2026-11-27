@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Plus, ExternalLink, Search, Copy, Compass, MapPin, Calendar, Users } from "lucide-react";
-import { TourSummary } from "@/lib/api";
+import { Plus, ExternalLink, Search, Copy, Compass, MapPin, Calendar, Users, Trash2 } from "lucide-react";
+import { TourSummary, deleteTourPackage } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/lib/toast-context";
 
 interface ToursTabProps {
@@ -17,11 +18,29 @@ export function ToursTab({
   isTraveller,
   setCreateTourOpen,
 }: ToursTabProps) {
+  const { token } = useAuth();
   const { toast } = useToast();
   const [tourSearch, setTourSearch] = useState("");
   const [divisionFilter, setDivisionFilter] = useState("all");
+  const [deletedIds, setDeletedIds] = useState<Set<string>>(new Set());
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const handleDeleteTour = async (id: string, title: string) => {
+    if (!token || !confirm(`Delete "${title}"? This removes it from the public catalog.`)) return;
+    setDeletingId(id);
+    try {
+      await deleteTourPackage(id, token);
+      setDeletedIds((prev) => new Set(prev).add(id));
+      toast.success("Expedition Deleted", `${title} was removed.`);
+    } catch (err) {
+      toast.error("Delete Failed", err instanceof Error ? err.message : "Could not delete tour.");
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   const filteredTours = toursList.filter((t) => {
+    if (deletedIds.has(t.id)) return false;
     const matchesSearch =
       t.title.toLowerCase().includes(tourSearch.toLowerCase()) ||
       t.destination.toLowerCase().includes(tourSearch.toLowerCase()) ||
@@ -209,11 +228,22 @@ export function ToursTab({
                     </button>
                     <Link
                       href={`/tours/${t.slug}`}
-                      className="px-2.5 py-1 bg-stone-100 hover:bg-stone-200 text-[#111827] font-medium rounded text-[11px] transition-colors inline-flex items-center gap-1"
+                      className="px-2.5 py-1 bg-stone-100 dark:bg-[#1a1f2e] hover:bg-stone-200 dark:hover:bg-[#232a3d] text-[#111827] dark:text-stone-100 font-medium rounded text-[11px] transition-colors inline-flex items-center gap-1"
                     >
                       <span>View</span>
                       <ExternalLink className="h-3 w-3" />
                     </Link>
+                    {!isTraveller && (
+                      <button
+                        type="button"
+                        disabled={deletingId === t.id}
+                        onClick={() => void handleDeleteTour(t.id, t.title)}
+                        className="p-1 text-stone-400 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer disabled:opacity-40"
+                        title="Delete Expedition"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 </td>
               </tr>

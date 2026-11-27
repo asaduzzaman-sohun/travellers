@@ -503,6 +503,61 @@ export async function createTourPackage(tour: CreateTourPayload, token?: string)
   return res.json();
 }
 
+export async function deleteTourPackage(id: string, token?: string): Promise<void> {
+  const res = await fetch(`${API_BASE}/tourpackages/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: getAuthHeaders(token),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Failed to delete tour package");
+  }
+}
+
+export interface ContactInquiryDto {
+  id: string;
+  ticketNumber: string;
+  name: string;
+  email: string;
+  phone: string;
+  division: string;
+  subject: string;
+  message: string;
+  status: string;
+  priority: string;
+  adminNotes?: string | null;
+  createdAtUtc: string;
+}
+
+export async function fetchContactInquiries(token: string): Promise<ContactInquiryDto[]> {
+  const res = await fetch(`${API_BASE}/contact`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error("Failed to load contact inquiries");
+  return res.json();
+}
+
+export async function updateContactInquiryStatus(
+  id: string,
+  status: string,
+  token: string,
+  adminNotes?: string
+): Promise<ContactInquiryDto> {
+  const res = await fetch(`${API_BASE}/contact/${encodeURIComponent(id)}/status`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ status, adminNotes }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || "Failed to update inquiry status");
+  }
+  return res.json();
+}
+
 export async function fetchBookingByReference(
   refCode: string,
   email?: string,
