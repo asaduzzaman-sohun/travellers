@@ -20,9 +20,12 @@ builder.Services.AddSingleton<IPasswordHasher, PasswordHasher>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 
 // Configure JWT Authentication
-var jwtSecret = builder.Configuration["Jwt:Secret"] ?? "TourFlow_Super_Secret_Jwt_Security_Key_2026_Bangladesh_Tourism_Special_Key_12345!";
-var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "TourFlowApi";
-var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "TourFlowApp";
+var rawJwtSecret = builder.Configuration["Jwt:Secret"];
+var jwtSecret = string.IsNullOrWhiteSpace(rawJwtSecret)
+    ? "TourFlow_Super_Secret_Jwt_Security_Key_2026_Bangladesh_Tourism_Special_Key_12345!"
+    : rawJwtSecret;
+var jwtIssuer = string.IsNullOrWhiteSpace(builder.Configuration["Jwt:Issuer"]) ? "TourFlowApi" : builder.Configuration["Jwt:Issuer"]!;
+var jwtAudience = string.IsNullOrWhiteSpace(builder.Configuration["Jwt:Audience"]) ? "TourFlowApp" : builder.Configuration["Jwt:Audience"]!;
 
 builder.Services.AddAuthentication(options =>
 {
@@ -83,13 +86,19 @@ builder.Services.AddScoped<TourFlow.Api.Services.IRealtimeNotifier, TourFlow.Api
 builder.Services.AddScoped<TourFlow.Api.Services.ITourFlowChatbotService, TourFlow.Api.Services.TourFlowChatbotService>();
 builder.Services.AddHostedService<TourFlow.Api.Services.PostgresSignalRBackplaneService>();
 
-// Configure CORS for Next.js Frontend
-var frontendUrl = builder.Configuration["FrontendUrl"] ?? "http://localhost:3000";
+// Configure CORS for Next.js Frontend (supports comma-separated FrontendUrl for multi-domain production)
+var frontendUrlsRaw = builder.Configuration["FrontendUrl"] ?? "http://localhost:3000";
+var allowedOrigins = frontendUrlsRaw
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .Concat(["http://localhost:3001"])
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        policy.WithOrigins(frontendUrl, "http://localhost:3001")
+        policy.WithOrigins(allowedOrigins)
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials()

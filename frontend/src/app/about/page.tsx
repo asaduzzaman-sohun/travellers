@@ -1,4 +1,4 @@
-import { Heart, ShieldCheck, Trees, Compass, MapPin, Users } from "lucide-react";
+import { Heart, ShieldCheck, Trees } from "lucide-react";
 
 export default function AboutUsPage() {
   return (

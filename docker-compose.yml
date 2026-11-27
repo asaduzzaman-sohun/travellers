@@ -3,11 +3,13 @@ version: '3.8'
 x-backend-env: &backend_env
   ASPNETCORE_ENVIRONMENT: Production
   ASPNETCORE_URLS: "http://+:5000"
-  ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=tourflow_db;Username=postgres;Password=postgres"
-  Jwt__Secret: "TourFlow_Super_Secret_Jwt_Security_Key_2026_Bangladesh_Tourism_Special_Key_12345!"
-  Jwt__Issuer: "TourFlowApi"
-  Jwt__Audience: "TourFlowApp"
-  FrontendUrl: "http://localhost:3000"
+  ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=tourflow_db;Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:-postgres}"
+  Jwt__Secret: ${JWT_SECRET:-TourFlow_Super_Secret_Jwt_Security_Key_2026_Bangladesh_Tourism_Special_Key_12345!}
+  Jwt__Issuer: ${JWT_ISSUER:-TourFlowApi}
+  Jwt__Audience: ${JWT_AUDIENCE:-TourFlowApp}
+  PaymentGateway__HmacSecret: ${PAYMENT_GATEWAY_HMAC_SECRET:-tourflow_docker_compose_hmac_secret_min_32_chars_2026}
+  FrontendUrl: ${FRONTEND_URL:-http://localhost:3000}
+  Gemini__ApiKey: ${GEMINI_API_KEY:-}
   Cloudinary__CloudName: ${CLOUDINARY_CLOUD_NAME:-YOUR_CLOUDINARY_CLOUD_NAME}
   Cloudinary__ApiKey: ${CLOUDINARY_API_KEY:-YOUR_CLOUDINARY_API_KEY}
   Cloudinary__ApiSecret: ${CLOUDINARY_API_SECRET:-YOUR_CLOUDINARY_API_SECRET}

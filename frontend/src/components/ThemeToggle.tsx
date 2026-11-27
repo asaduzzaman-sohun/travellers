@@ -1,33 +1,32 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { Sun, Moon } from "lucide-react";
 
+function subscribeTheme(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("theme-change", callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener("theme-change", callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function getThemeSnapshot(): "dark" | "light" {
+  if (typeof document === "undefined") return "dark";
+  return document.documentElement.classList.contains("dark") ? "dark" : "light";
+}
+
+function getServerThemeSnapshot(): "dark" | "light" {
+  return "dark";
+}
+
 export function ThemeToggle({ className = "" }: { className?: string }) {
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    const isDark = document.documentElement.classList.contains("dark");
-    setTheme(isDark ? "dark" : "light");
-
-    const onThemeChange = () => {
-      const isNowDark = document.documentElement.classList.contains("dark");
-      setTheme(isNowDark ? "dark" : "light");
-    };
-
-    window.addEventListener("theme-change", onThemeChange);
-    window.addEventListener("storage", onThemeChange);
-    return () => {
-      window.removeEventListener("theme-change", onThemeChange);
-      window.removeEventListener("storage", onThemeChange);
-    };
-  }, []);
+  const theme = useSyncExternalStore(subscribeTheme, getThemeSnapshot, getServerThemeSnapshot);
 
   const toggleTheme = () => {
     const nextTheme = theme === "dark" ? "light" : "dark";
-    setTheme(nextTheme);
 
     try {
       localStorage.setItem("tourflow-theme", nextTheme);
@@ -61,7 +60,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
       aria-label="Toggle color theme"
     >
-      {mounted && theme === "light" ? (
+      {theme === "light" ? (
         <Moon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
       ) : (
         <Sun className="h-3.5 w-3.5 sm:h-4 sm:w-4" />

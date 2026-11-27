@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Star, X, MessageSquare, LogIn, ShieldCheck } from "lucide-react";
 import { useToast } from "@/lib/toast-context";
 import { useAuth } from "@/lib/auth-context";
@@ -38,19 +38,15 @@ export default function ReviewSubmissionModal({
   const [hoverRating, setHoverRating] = useState(0);
   const [title, setTitle] = useState("");
   const [comment, setComment] = useState("");
-  const [reviewerName, setReviewerName] = useState("");
-  const [reviewerLocation, setReviewerLocation] = useState("Dhaka");
-  const [travelMonth, setTravelMonth] = useState("October 2026");
+  const [reviewerNameInput, setReviewerNameInput] = useState<string | null>(null);
+  const [reviewerLocationInput, setReviewerLocationInput] = useState<string | null>(null);
+  const [travelMonth] = useState("October 2026");
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (user?.fullName) {
-      setReviewerName((prev) => prev || user.fullName);
-    }
-    if (user?.homeCity) {
-      setReviewerLocation(user.homeCity);
-    }
-  }, [user?.id, user?.fullName, user?.homeCity]);
+  const reviewerName = reviewerNameInput ?? user?.fullName ?? "";
+  const reviewerLocation = reviewerLocationInput ?? user?.homeCity ?? "Dhaka";
+  const setReviewerName = (val: string) => setReviewerNameInput(val);
+  const setReviewerLocation = (val: string) => setReviewerLocationInput(val);
 
   if (!isOpen) return null;
 

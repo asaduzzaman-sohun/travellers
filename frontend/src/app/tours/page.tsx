@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo, Suspense } from "react";
+import { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -62,38 +62,36 @@ function ToursCatalogContent() {
 
   const difficulties = ["All", "Easy", "Moderate", "Challenging"];
 
-  const filteredTours = useMemo(() => {
-    return tours
-      .filter((tour) => {
-        const matchesSearch =
-          !searchQuery ||
-          tour.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          tour.destination.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          tour.country.toLowerCase().includes(searchQuery.toLowerCase());
+  const filteredTours = [...tours]
+    .filter((tour) => {
+      const matchesSearch =
+        !searchQuery ||
+        tour.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        tour.destination.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        tour.country.toLowerCase().includes(searchQuery.toLowerCase());
 
-        const matchesRegion =
-          selectedRegion === "All" ||
-          tour.region.toLowerCase().includes(selectedRegion.toLowerCase());
+      const matchesRegion =
+        selectedRegion === "All" ||
+        tour.region.toLowerCase().includes(selectedRegion.toLowerCase());
 
-        const matchesDifficulty =
-          selectedDifficulty === "All" ||
-          tour.difficulty.toLowerCase() === selectedDifficulty.toLowerCase();
+      const matchesDifficulty =
+        selectedDifficulty === "All" ||
+        tour.difficulty.toLowerCase() === selectedDifficulty.toLowerCase();
 
-        return matchesSearch && matchesRegion && matchesDifficulty;
-      })
-      .sort((a, b) => {
-        if (sortBy === "priceAsc") {
-          return (a.discountPrice ?? a.basePrice) - (b.discountPrice ?? b.basePrice);
-        }
-        if (sortBy === "priceDesc") {
-          return (b.discountPrice ?? b.basePrice) - (a.discountPrice ?? a.basePrice);
-        }
-        if (sortBy === "duration") {
-          return b.durationDays - a.durationDays;
-        }
-        return (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0);
-      });
-  }, [tours, searchQuery, selectedRegion, selectedDifficulty, sortBy]);
+      return matchesSearch && matchesRegion && matchesDifficulty;
+    })
+    .sort((a, b) => {
+      if (sortBy === "priceAsc") {
+        return (a.discountPrice ?? a.basePrice) - (b.discountPrice ?? b.basePrice);
+      }
+      if (sortBy === "priceDesc") {
+        return (b.discountPrice ?? b.basePrice) - (a.discountPrice ?? a.basePrice);
+      }
+      if (sortBy === "duration") {
+        return b.durationDays - a.durationDays;
+      }
+      return (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0);
+    });
 
   const resetFilters = () => {
     setSearchQuery("");
@@ -133,7 +131,7 @@ function ToursCatalogContent() {
               <span className="text-xs sm:text-sm font-medium text-stone-500 dark:text-stone-400 whitespace-nowrap">Sort:</span>
               <select
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as any)}
+                onChange={(e) => setSortBy(e.target.value as "featured" | "priceAsc" | "priceDesc" | "duration")}
                 aria-label="Sort tours"
                 className="bg-transparent text-xs sm:text-sm font-semibold text-stone-900 dark:text-stone-100 focus:outline-none cursor-pointer"
               >

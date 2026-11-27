@@ -17,7 +17,6 @@ import {
   Compass,
   CheckCircle2,
   AlertCircle,
-  Eye,
   CornerDownRight
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
@@ -27,7 +26,6 @@ import {
   addBlogComment,
   deleteBlogComment,
   BlogPost,
-  BlogComment
 } from "@/lib/api";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import { useToast } from "@/lib/toast-context";
@@ -40,7 +38,7 @@ export default function CommunityStoryPage({
   const resolvedParams = use(params);
   const postId = resolvedParams.id;
 
-  const { user, isLoggedIn, openAuthModal } = useAuth();
+  const { user, isLoggedIn } = useAuth();
   const { toast } = useToast();
 
   const [post, setPost] = useState<BlogPost | null>(null);
@@ -70,7 +68,7 @@ export default function CommunityStoryPage({
         const data = await getBlogPost(postId);
         setPost(data);
         setUpvoteCount(data.upvotes || 0);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error(err);
         setError("Failed to load travel story. It may have been removed or the ID is incorrect.");
       } finally {

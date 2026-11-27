@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -69,18 +69,13 @@ function DashboardContent() {
   const { toast } = useToast();
 
   // Navigation & UI States
-  const [activeTab, setActiveTab] = useState<string>(initialTab);
+  const [activeTabOverride, setActiveTabOverride] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  useEffect(() => {
-    const tabParam = searchParams.get("tab");
-    if (tabParam) {
-      setActiveTab(tabParam);
-    }
-  }, [searchParams]);
+  const activeTab = searchParams.get("tab") || activeTabOverride || initialTab;
 
   const handleTabChange = (tabId: string) => {
-    setActiveTab(tabId);
+    setActiveTabOverride(tabId);
     router.replace(`/profile?tab=${tabId}`, { scroll: false });
     setSidebarOpen(false);
   };
@@ -97,14 +92,30 @@ function DashboardContent() {
   // Connectivity Test State
   const [connectivityStatus, setConnectivityStatus] = useState<string | null>(null);
 
-  // Profile Form States
-  const [fullName, setFullName] = useState(user?.fullName || "");
-  const [phoneNumber, setPhoneNumber] = useState(user?.phoneNumber || "");
-  const [homeCity, setHomeCity] = useState(user?.homeCity || "Dhaka");
-  const [nidOrPassport, setNidOrPassport] = useState(user?.nidOrPassport || "");
-  const [emergencyContact, setEmergencyContact] = useState(user?.emergencyContact || "");
-  const [bio, setBio] = useState(user?.bio || "");
-  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl || "");
+  // Profile Form States (fallback to user profile without effect)
+  const [fullNameOverride, setFullNameOverride] = useState<string | null>(null);
+  const [phoneNumberOverride, setPhoneNumberOverride] = useState<string | null>(null);
+  const [homeCityOverride, setHomeCityOverride] = useState<string | null>(null);
+  const [nidOrPassportOverride, setNidOrPassportOverride] = useState<string | null>(null);
+  const [emergencyContactOverride, setEmergencyContactOverride] = useState<string | null>(null);
+  const [bioOverride, setBioOverride] = useState<string | null>(null);
+  const [avatarUrlOverride, setAvatarUrlOverride] = useState<string | null>(null);
+
+  const fullName = fullNameOverride ?? user?.fullName ?? "";
+  const phoneNumber = phoneNumberOverride ?? user?.phoneNumber ?? "";
+  const homeCity = homeCityOverride ?? user?.homeCity ?? "Dhaka";
+  const nidOrPassport = nidOrPassportOverride ?? user?.nidOrPassport ?? "";
+  const emergencyContact = emergencyContactOverride ?? user?.emergencyContact ?? "";
+  const bio = bioOverride ?? user?.bio ?? "";
+  const avatarUrl = avatarUrlOverride ?? user?.avatarUrl ?? "";
+
+  const setFullName = (val: string) => setFullNameOverride(val);
+  const setPhoneNumber = (val: string) => setPhoneNumberOverride(val);
+  const setHomeCity = (val: string) => setHomeCityOverride(val);
+  const setNidOrPassport = (val: string) => setNidOrPassportOverride(val);
+  const setEmergencyContact = (val: string) => setEmergencyContactOverride(val);
+  const setBio = (val: string) => setBioOverride(val);
+  const setAvatarUrl = (val: string) => setAvatarUrlOverride(val);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileMessage, setProfileMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -131,7 +142,7 @@ function DashboardContent() {
   const [newTourPrice, setNewTourPrice] = useState(8500);
   const [newTourDays, setNewTourDays] = useState(3);
   const [newTourNights, setNewTourNights] = useState(2);
-  const [newTourCapacity, setNewTourCapacity] = useState(14);
+  const [newTourCapacity] = useState(14);
   const [newTourDescription, setNewTourDescription] = useState("");
   const [creatingTour, setCreatingTour] = useState(false);
 
@@ -145,19 +156,7 @@ function DashboardContent() {
   const [uploadingStoryCover, setUploadingStoryCover] = useState(false);
   const [creatingStory, setCreatingStory] = useState(false);
 
-  useEffect(() => {
-    if (user) {
-      setFullName(user.fullName || "");
-      setPhoneNumber(user.phoneNumber || "");
-      setHomeCity(user.homeCity || "Dhaka");
-      setNidOrPassport(user.nidOrPassport || "");
-      setEmergencyContact(user.emergencyContact || "");
-      setBio(user.bio || "");
-      setAvatarUrl(user.avatarUrl || "");
-    }
-  }, [user]);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     if (!token) return;
     setLoading(true);
     try {
@@ -181,25 +180,51 @@ function DashboardContent() {
         setUsersList(uList);
         setBookingsList(bList);
       } else {
-        fetchAllBookings()
-          .then((all) => {
-            const mine = all.filter((b) => b.customerEmail.toLowerCase() === user?.email.toLowerCase());
-            setBookingsList(mine);
-          })
-          .catch(() => {});
+        const all = await fetchAllBookings().catch(() => []);
+        const mine = all.filter((b) => b.customerEmail.toLowerCase() === user?.email.toLowerCase());
+        setBookingsList(mine);
       }
     } catch (err) {
       console.error("Data loading error:", err);
     } finally {
       setLoading(false);
     }
-  };
+  }, [token, user]);
 
   useEffect(() => {
-    if (isLoggedIn && token) {
-      loadData();
-    }
-  }, [isLoggedIn, token, user?.role]);
+    if (!isLoggedIn || !token) return;
+    let cancelled = false;
+    Promise.all([
+      fetchDashboardStats().catch(() => null),
+      getBlogPosts().catch(() => []),
+      fetchTourPackages().catch(() => []),
+    ]).then(async ([tStats, bPosts, tList]) => {
+      if (cancelled) return;
+      if (tStats) setTourStats(tStats);
+      setStoriesList(bPosts);
+      setToursList(tList);
+
+      if (user?.role === "SuperAdmin" || user?.role === "Admin") {
+        const [pStats, uList, bList] = await Promise.all([
+          fetchPlatformStats(token).catch(() => null),
+          fetchAllUsers(token).catch(() => []),
+          fetchAllBookings().catch(() => []),
+        ]);
+        if (cancelled) return;
+        if (pStats) setPlatformStats(pStats);
+        setUsersList(uList);
+        setBookingsList(bList);
+      } else {
+        const all = await fetchAllBookings().catch(() => []);
+        if (cancelled) return;
+        const mine = all.filter((b) => b.customerEmail.toLowerCase() === user?.email.toLowerCase());
+        setBookingsList(mine);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoggedIn, token, user?.role, user?.email]);
 
   const runConnectivityTest = async () => {
     setConnectivityStatus("Testing gateway...");

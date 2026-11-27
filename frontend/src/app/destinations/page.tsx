@@ -73,7 +73,7 @@ function DestinationsContent() {
 
   // Filter and Sort
   const filteredAndSorted = useMemo(() => {
-    let result = tours.filter((t) => {
+    const result = tours.filter((t) => {
       const matchSearch =
         !searchQuery ||
         t.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -106,14 +106,10 @@ function DestinationsContent() {
     return result;
   }, [tours, searchQuery, selectedDivision, selectedDifficulty, sortBy]);
 
-  // Reset page when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, selectedDivision, selectedDifficulty, sortBy]);
-
-  // Pagination Slice
+  // Pagination Slice (clamp currentPage safely without setState-in-effect)
   const totalPages = Math.ceil(filteredAndSorted.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
+  const safePage = totalPages > 0 ? Math.min(currentPage, totalPages) : 1;
+  const startIndex = (safePage - 1) * itemsPerPage;
   const paginatedTours = filteredAndSorted.slice(startIndex, startIndex + itemsPerPage);
 
   const handlePageChange = (page: number) => {
@@ -154,7 +150,10 @@ function DestinationsContent() {
               <span className="text-xs sm:text-sm font-medium text-stone-500 dark:text-stone-400 whitespace-nowrap">Sort:</span>
               <select
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as any)}
+                onChange={(e) => {
+                  setSortBy(e.target.value as "featured" | "price-asc" | "price-desc" | "rating");
+                  setCurrentPage(1);
+                }}
                 aria-label="Sort destinations"
                 className="bg-transparent text-xs sm:text-sm font-semibold text-stone-900 dark:text-stone-100 focus:outline-none cursor-pointer"
               >

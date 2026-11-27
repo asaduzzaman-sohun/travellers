@@ -1,7 +1,40 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useSyncExternalStore } from "react";
 import { CheckSquare, Square, Luggage, RotateCcw, CheckCircle2 } from "lucide-react";
+
+const PACKING_EVENT = "tourflow-packing-updated";
+const EMPTY_CHECKED: string[] = [];
+const packingCache = new Map<string, { raw: string | null; parsed: string[] }>();
+
+function readPackingStorage(storageKey: string): string[] {
+  if (typeof window === "undefined") return EMPTY_CHECKED;
+  try {
+    const raw = localStorage.getItem(storageKey);
+    const cached = packingCache.get(storageKey);
+    if (cached && cached.raw === raw) return cached.parsed;
+    const parsed = raw ? (JSON.parse(raw) as string[]) : EMPTY_CHECKED;
+    const safe = Array.isArray(parsed) ? parsed : EMPTY_CHECKED;
+    packingCache.set(storageKey, { raw, parsed: safe });
+    return safe;
+  } catch {
+    return EMPTY_CHECKED;
+  }
+}
+
+function getServerPackingSnapshot(): string[] {
+  return EMPTY_CHECKED;
+}
+
+function subscribePacking(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener(PACKING_EVENT, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(PACKING_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
 
 interface PackingChecklistProps {
   tourTitle: string;
@@ -41,38 +74,30 @@ export default function PackingChecklist({
   ];
 
   const storageKey = `tourflow_packing_${tourSlug}`;
-  const [checkedIds, setCheckedIds] = useState<string[]>([]);
-  const [isLoaded, setIsLoaded] = useState(false);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        setCheckedIds(JSON.parse(saved));
-      }
-    } catch {
-      // fallback in case of localStorage restrictions
-    } finally {
-      setIsLoaded(true);
-    }
-  }, [storageKey]);
+  const checkedIds = useSyncExternalStore(
+    subscribePacking,
+    () => readPackingStorage(storageKey),
+    getServerPackingSnapshot
+  );
 
   const toggleItem = (id: string) => {
-    setCheckedIds((prev) => {
-      const next = prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id];
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
+    const current = readPackingStorage(storageKey);
+    const next = current.includes(id) ? current.filter((i) => i !== id) : [...current, id];
+    try {
+      const raw = JSON.stringify(next);
+      packingCache.set(storageKey, { raw, parsed: next });
+      localStorage.setItem(storageKey, raw);
+      window.dispatchEvent(new Event(PACKING_EVENT));
+    } catch {
+      // ignore
+    }
   };
 
   const resetAll = () => {
-    setCheckedIds([]);
     try {
+      packingCache.set(storageKey, { raw: null, parsed: EMPTY_CHECKED });
       localStorage.removeItem(storageKey);
+      window.dispatchEvent(new Event(PACKING_EVENT));
     } catch {
       // ignore
     }
@@ -139,7 +164,7 @@ export default function PackingChecklist({
       {/* Checklist Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1">
         {initialItems.map((item) => {
-          const isChecked = isLoaded && checkedIds.includes(item.id);
+          const isChecked = checkedIds.includes(item.id);
           return (
             <button
               key={item.id}

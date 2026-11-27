@@ -23,11 +23,19 @@ public class JwtTokenService : IJwtTokenService
         _configuration = configuration;
     }
 
+    private string ResolveSecret()
+    {
+        var configured = _configuration["Jwt:Secret"];
+        return string.IsNullOrWhiteSpace(configured)
+            ? "TourFlow_Super_Secret_Jwt_Security_Key_2026_Bangladesh_Tourism_Special_Key_12345!"
+            : configured;
+    }
+
     public string GenerateToken(User user)
     {
-        var secret = _configuration["Jwt:Secret"] ?? "TourFlow_Default_Super_Secret_Jwt_Security_Key_2026_Bangladesh_Tourism!";
-        var issuer = _configuration["Jwt:Issuer"] ?? "TourFlowApi";
-        var audience = _configuration["Jwt:Audience"] ?? "TourFlowApp";
+        var secret = ResolveSecret();
+        var issuer = string.IsNullOrWhiteSpace(_configuration["Jwt:Issuer"]) ? "TourFlowApi" : _configuration["Jwt:Issuer"]!;
+        var audience = string.IsNullOrWhiteSpace(_configuration["Jwt:Audience"]) ? "TourFlowApp" : _configuration["Jwt:Audience"]!;
         var expiryDays = int.TryParse(_configuration["Jwt:ExpiryDays"], out var days) ? days : 30;
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
@@ -67,9 +75,9 @@ public class JwtTokenService : IJwtTokenService
 
     public ClaimsPrincipal? GetPrincipalFromExpiredToken(string token)
     {
-        var secret = _configuration["Jwt:Secret"] ?? "TourFlow_Default_Super_Secret_Jwt_Security_Key_2026_Bangladesh_Tourism!";
-        var issuer = _configuration["Jwt:Issuer"] ?? "TourFlowApi";
-        var audience = _configuration["Jwt:Audience"] ?? "TourFlowApp";
+        var secret = ResolveSecret();
+        var issuer = string.IsNullOrWhiteSpace(_configuration["Jwt:Issuer"]) ? "TourFlowApi" : _configuration["Jwt:Issuer"]!;
+        var audience = string.IsNullOrWhiteSpace(_configuration["Jwt:Audience"]) ? "TourFlowApp" : _configuration["Jwt:Audience"]!;
 
         var tokenValidationParameters = new TokenValidationParameters
         {

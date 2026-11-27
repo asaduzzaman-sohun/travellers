@@ -8,15 +8,9 @@ import {
   CheckCircle2,
   XCircle,
   ShieldCheck,
-  Luggage,
   ChevronRight,
   X,
-  CreditCard,
   Check,
-  Clock,
-  Users,
-  Compass,
-  Calendar,
   PenSquare,
   Ticket,
   Tag,
@@ -60,11 +54,11 @@ export default function TourDetailPage({ params }: { params: Promise<{ slug: str
   const [bookingModalOpen, setBookingModalOpen] = useState(false);
   const [selectedScheduleId, setSelectedScheduleId] = useState<string>("");
   const [travelersCount, setTravelersCount] = useState<number>(1);
-  const [customerName, setCustomerName] = useState("");
-  const [customerEmail, setCustomerEmail] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerNameInput, setCustomerNameInput] = useState<string | null>(null);
+  const [customerEmailInput, setCustomerEmailInput] = useState<string | null>(null);
+  const [customerPhoneInput, setCustomerPhoneInput] = useState<string | null>(null);
   const [nidOrPassport, setNidOrPassport] = useState("");
-  const [dietaryRequirements, setDietaryRequirements] = useState("");
+  const [dietaryRequirements] = useState("");
   const [emergencyContactName, setEmergencyContactName] = useState("");
   const [emergencyContactPhone, setEmergencyContactPhone] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<"bkash" | "nagad" | "bank" | "card">("bkash");
@@ -77,12 +71,12 @@ export default function TourDetailPage({ params }: { params: Promise<{ slug: str
   const [submitting, setSubmitting] = useState(false);
   const [confirmedBookingRef, setConfirmedBookingRef] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!user) return;
-    setCustomerName((prev) => prev || user.fullName || "");
-    setCustomerEmail((prev) => prev || user.email || "");
-    setCustomerPhone((prev) => prev || user.phoneNumber || "");
-  }, [user]);
+  const customerName = customerNameInput ?? user?.fullName ?? "";
+  const customerEmail = customerEmailInput ?? user?.email ?? "";
+  const customerPhone = customerPhoneInput ?? user?.phoneNumber ?? "";
+  const setCustomerName = (val: string) => setCustomerNameInput(val);
+  const setCustomerEmail = (val: string) => setCustomerEmailInput(val);
+  const setCustomerPhone = (val: string) => setCustomerPhoneInput(val);
 
   useEffect(() => {
     async function fetchDetail() {

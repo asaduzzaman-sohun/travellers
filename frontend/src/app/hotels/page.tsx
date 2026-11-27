@@ -38,7 +38,7 @@ export default function HotelsReviewPage() {
 
   // Filter and Sort
   const filteredHotels = useMemo(() => {
-    let result = hotels.filter((h) => {
+    const result = hotels.filter((h) => {
       const matchPlace = selectedPlace === "All" || h.place === selectedPlace;
       const matchTier = selectedTier === "All" || h.tier === selectedTier;
       const matchSearch =
@@ -65,7 +65,7 @@ export default function HotelsReviewPage() {
   }, [hotels, selectedPlace, selectedTier, searchQuery, sortBy]);
 
   // Reset page when filter changes
-  const handleFilterChange = (setter: any, value: any) => {
+  const handleFilterChange = <T,>(setter: React.Dispatch<React.SetStateAction<T>>, value: NoInfer<T>) => {
     setter(value);
     setCurrentPage(1);
   };
@@ -147,7 +147,7 @@ export default function HotelsReviewPage() {
                 <span className="text-xs sm:text-sm font-medium text-stone-500 dark:text-stone-400">Sort:</span>
                 <select
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as any)}
+                  onChange={(e) => setSortBy(e.target.value as "rating" | "reviews" | "price-asc" | "price-desc")}
                   className="bg-transparent text-xs sm:text-sm font-semibold text-stone-900 dark:text-stone-100 focus:outline-none cursor-pointer"
                 >
                   <option value="rating" className="bg-white dark:bg-[#10131c] text-stone-900 dark:text-stone-100">Highest Rated</option>

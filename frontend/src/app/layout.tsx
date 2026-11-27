@@ -20,8 +20,10 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
+  metadataBase: new URL(siteUrl),
   title: {
     default: "Traveller's | Peaceful Travel & Community for Bangladesh",
     template: "%s | Traveller's Bangladesh",
@@ -40,12 +42,12 @@ export const metadata: Metadata = {
     "Bangladesh tour packages",
     "Bangladesh eco resorts",
   ],
-  authors: [{ name: "Traveller's Team", url: "http://localhost:3000" }],
+  authors: [{ name: "Traveller's Team", url: siteUrl }],
   openGraph: {
     title: "Traveller's | Peaceful Travel & Community for Bangladesh",
     description:
       "Curated travel packages, verified eco-resort reviews, and authentic travel community stories across Bangladesh.",
-    url: "http://localhost:3000",
+    url: siteUrl,
     siteName: "Traveller's Bangladesh",
     locale: "en_US",
     type: "website",

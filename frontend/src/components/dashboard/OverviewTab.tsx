@@ -11,9 +11,7 @@ import {
   Database,
   Cloud,
   Zap,
-  CheckCircle2,
   Inbox,
-  Plus,
   Server,
   Gauge,
   RefreshCw,
@@ -90,8 +88,25 @@ export function OverviewTab({
   }, [isTraveller, isAdmin, token]);
 
   useEffect(() => {
-    loadClusterTelemetry();
-  }, [loadClusterTelemetry]);
+    if (isTraveller || !isAdmin || !token) return;
+    let cancelled = false;
+    Promise.allSettled([fetchSystemMetrics(token), fetchLoadBalancerStatus()]).then(
+      ([sysRes, lbRes]) => {
+        if (cancelled) return;
+        if (sysRes.status === "fulfilled") {
+          setMetrics(sysRes.value.metrics);
+          setActiveNodeHeader(sysRes.value.servedBy);
+          setGatewayHeader(sysRes.value.loadBalancer);
+        }
+        if (lbRes.status === "fulfilled") {
+          setLbStatus(lbRes.value);
+        }
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [isTraveller, isAdmin, token]);
 
   const runLoadBalancerProbe = async () => {
     setProbing(true);

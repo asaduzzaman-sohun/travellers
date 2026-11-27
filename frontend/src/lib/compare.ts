@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 export interface CompareTourItem {
   id: string;
@@ -27,22 +27,49 @@ export const MAX_COMPARE_ITEMS = 3;
 const STORAGE_KEY = "tourflow_compare_v1";
 const SYNC_EVENT = "tourflow:compare-updated";
 
+const EMPTY_COMPARE: CompareTourItem[] = [];
+let cachedCompareRaw: string | null = null;
+let cachedCompareParsed: CompareTourItem[] = EMPTY_COMPARE;
+
 function readCompareList(): CompareTourItem[] {
-  if (typeof window === "undefined") return [];
+  if (typeof window === "undefined") return EMPTY_COMPARE;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
+    if (raw === cachedCompareRaw) return cachedCompareParsed;
+    cachedCompareRaw = raw;
+    if (!raw) {
+      cachedCompareParsed = EMPTY_COMPARE;
+      return cachedCompareParsed;
+    }
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.slice(0, MAX_COMPARE_ITEMS) : [];
+    cachedCompareParsed = Array.isArray(parsed) ? parsed.slice(0, MAX_COMPARE_ITEMS) : EMPTY_COMPARE;
+    return cachedCompareParsed;
   } catch {
-    return [];
+    return EMPTY_COMPARE;
   }
+}
+
+function getServerCompareSnapshot(): CompareTourItem[] {
+  return EMPTY_COMPARE;
+}
+
+function subscribeCompareStore(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener(SYNC_EVENT, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(SYNC_EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
 }
 
 function writeCompareList(items: CompareTourItem[]) {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    const raw = JSON.stringify(items);
+    cachedCompareRaw = raw;
+    cachedCompareParsed = items;
+    window.localStorage.setItem(STORAGE_KEY, raw);
     window.dispatchEvent(new CustomEvent(SYNC_EVENT));
   } catch {
     // Ignore storage quota errors
@@ -50,19 +77,7 @@ function writeCompareList(items: CompareTourItem[]) {
 }
 
 export function useTourCompare() {
-  const [items, setItems] = useState<CompareTourItem[]>([]);
-
-  useEffect(() => {
-    setItems(readCompareList());
-
-    const handleSync = () => setItems(readCompareList());
-    window.addEventListener(SYNC_EVENT, handleSync);
-    window.addEventListener("storage", handleSync);
-    return () => {
-      window.removeEventListener(SYNC_EVENT, handleSync);
-      window.removeEventListener("storage", handleSync);
-    };
-  }, []);
+  const items = useSyncExternalStore(subscribeCompareStore, readCompareList, getServerCompareSnapshot);
 
   const isInCompare = useCallback(
     (tourId: string) => items.some((item) => item.id === tourId),
@@ -75,7 +90,6 @@ export function useTourCompare() {
       if (current.some((item) => item.id === tour.id)) {
         const updated = current.filter((item) => item.id !== tour.id);
         writeCompareList(updated);
-        setItems(updated);
         return { added: false };
       }
 
@@ -85,7 +99,6 @@ export function useTourCompare() {
 
       const updated = [...current, tour];
       writeCompareList(updated);
-      setItems(updated);
       return { added: true };
     },
     []
@@ -94,12 +107,10 @@ export function useTourCompare() {
   const removeFromCompare = useCallback((tourId: string) => {
     const updated = readCompareList().filter((item) => item.id !== tourId);
     writeCompareList(updated);
-    setItems(updated);
   }, []);
 
   const clearCompare = useCallback(() => {
     writeCompareList([]);
-    setItems([]);
   }, []);
 
   return {

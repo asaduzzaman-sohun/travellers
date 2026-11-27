@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Cloud, CloudRain, CloudSun, Sun, CloudLightning, Compass, ShieldAlert, Wind, Thermometer, Droplets } from "lucide-react";
+import { Cloud, CloudRain, CloudSun, Sun, CloudLightning, Compass, ShieldAlert, Thermometer, Droplets } from "lucide-react";
 
 interface WeatherDay {
   date: string;

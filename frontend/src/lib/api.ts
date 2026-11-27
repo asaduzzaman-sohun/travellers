@@ -443,13 +443,39 @@ export async function updateBookingStatus(
   if (!res.ok) throw new Error("Failed to update booking status");
 }
 
+export interface CreateTourPayload {
+  title: string;
+  destination: string;
+  country?: string;
+  region?: string;
+  category?: string;
+  difficulty?: string;
+  basePrice: number;
+  discountPrice?: number | null;
+  depositAmount?: number;
+  durationDays: number;
+  durationNights: number;
+  maxGroupSize: number;
+  summary: string;
+  description?: string;
+  coverImageUrl?: string;
+  idealSeason?: string;
+  startCity?: string;
+  endCity?: string;
+  highlights?: string[];
+  inclusions?: string[];
+  exclusions?: string[];
+  isActive?: boolean;
+  isFeatured?: boolean;
+}
+
 export async function fetchTourPackages(): Promise<TourSummary[]> {
   const res = await fetch(`${API_BASE}/tourpackages`);
   if (!res.ok) throw new Error("Failed to load tour packages");
   return res.json();
 }
 
-export async function fetchTourBySlug(idOrSlug: string): Promise<any> {
+export async function fetchTourBySlug(idOrSlug: string): Promise<TourDetail> {
   const res = await fetch(`${API_BASE}/tourpackages/${encodeURIComponent(idOrSlug)}`);
   if (!res.ok) throw new Error("Tour package not found");
   return res.json();
@@ -461,7 +487,7 @@ export async function fetchDashboardStats(): Promise<DashboardStats> {
   return res.json();
 }
 
-export async function createTourPackage(tour: any, token?: string): Promise<any> {
+export async function createTourPackage(tour: CreateTourPayload, token?: string): Promise<TourDetail> {
   const res = await fetch(`${API_BASE}/tourpackages`, {
     method: "POST",
     headers: {
@@ -502,6 +528,68 @@ export async function testSystemHealth(): Promise<{ status: string; timestampUtc
   return res.json();
 }
 
+export interface HotelCatalogItem {
+  id: string;
+  slug?: string;
+  name: string;
+  place: string;
+  location: string;
+  tier: string;
+  pricePerNight: string;
+  priceNumeric: number;
+  rating: number;
+  reviewsCount: number;
+  coverImage: string;
+  description: string;
+  pros: string[];
+  cons: string[];
+  amenities?: string[];
+  gallery?: string[];
+  contactPhone?: string;
+}
+
+export interface TravelTipCatalogItem {
+  id: string;
+  slug?: string;
+  title: string;
+  category: string;
+  division: string;
+  readingTime: string;
+  coverImage: string;
+  summary: string;
+  keyHighlights: string[];
+  content?: string;
+}
+
+export interface PaymentMethodInfo {
+  id: string;
+  name: string;
+  type: string;
+  currency: string;
+  description: string;
+  badge?: string;
+  enabled?: boolean;
+}
+
+export interface PaymentInitiationResult {
+  transactionId: string;
+  gatewaySignature?: string;
+  amount: number;
+  currency?: string;
+  status: string;
+  paymentMethod?: string;
+}
+
+export interface PaymentVerificationResult {
+  success?: boolean;
+  transactionId: string;
+  bookingReference?: string;
+  paymentStatus: string;
+  bookingStatus: string;
+  amountPaid: number;
+  message?: string;
+}
+
 // Hotels API
 export async function fetchHotels(params?: {
   search?: string;
@@ -509,7 +597,7 @@ export async function fetchHotels(params?: {
   tier?: string;
   page?: number;
   pageSize?: number;
-}): Promise<{ items: any[]; totalCount: number; page: number; pageSize: number; totalPages: number }> {
+}): Promise<{ items: HotelCatalogItem[]; totalCount: number; page: number; pageSize: number; totalPages: number }> {
   const query = new URLSearchParams();
   if (params?.search) query.set("search", params.search);
   if (params?.place && params.place !== "All") query.set("place", params.place);
@@ -522,7 +610,7 @@ export async function fetchHotels(params?: {
   return res.json();
 }
 
-export async function fetchHotelBySlug(idOrSlug: string): Promise<any> {
+export async function fetchHotelBySlug(idOrSlug: string): Promise<HotelCatalogItem> {
   const res = await fetch(`${API_BASE}/hotels/${encodeURIComponent(idOrSlug)}`);
   if (!res.ok) throw new Error("Hotel not found");
   return res.json();
@@ -535,7 +623,7 @@ export async function fetchTravelTips(params?: {
   division?: string;
   page?: number;
   pageSize?: number;
-}): Promise<{ items: any[]; totalCount: number; page: number; pageSize: number; totalPages: number }> {
+}): Promise<{ items: TravelTipCatalogItem[]; totalCount: number; page: number; pageSize: number; totalPages: number }> {
   const query = new URLSearchParams();
   if (params?.search) query.set("search", params.search);
   if (params?.category && params.category !== "All") query.set("category", params.category);
@@ -548,14 +636,14 @@ export async function fetchTravelTips(params?: {
   return res.json();
 }
 
-export async function fetchTravelTipBySlug(idOrSlug: string): Promise<any> {
+export async function fetchTravelTipBySlug(idOrSlug: string): Promise<TravelTipCatalogItem> {
   const res = await fetch(`${API_BASE}/traveltips/${encodeURIComponent(idOrSlug)}`);
   if (!res.ok) throw new Error("Travel tip not found");
   return res.json();
 }
 
 // Payments API
-export async function fetchPaymentMethods(): Promise<any[]> {
+export async function fetchPaymentMethods(): Promise<PaymentMethodInfo[]> {
   const res = await fetch(`${API_BASE}/payments/methods`);
   if (!res.ok) throw new Error("Failed to load payment methods");
   return res.json();
@@ -565,7 +653,7 @@ export async function initiatePayment(
   bookingId: string,
   paymentMethod: string,
   token?: string | null
-): Promise<any> {
+): Promise<PaymentInitiationResult> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -588,7 +676,7 @@ export async function verifyPayment(
   paymentMethod: string = "bkash",
   token?: string | null,
   gatewaySignature?: string | null
-): Promise<any> {
+): Promise<PaymentVerificationResult> {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -621,7 +709,7 @@ export async function submitReview(
     tripDateFormatted?: string;
   },
   token?: string
-): Promise<any> {
+): Promise<Review> {
   const res = await fetch(`${API_BASE}/reviews/tour/${tourId}`, {
     method: "POST",
     headers: {
@@ -637,7 +725,7 @@ export async function submitReview(
   return res.json();
 }
 
-export async function fetchTourReviews(tourId: string): Promise<any[]> {
+export async function fetchTourReviews(tourId: string): Promise<Review[]> {
   const res = await fetch(`${API_BASE}/reviews/tour/${tourId}`);
   if (!res.ok) throw new Error("Failed to load reviews");
   return res.json();

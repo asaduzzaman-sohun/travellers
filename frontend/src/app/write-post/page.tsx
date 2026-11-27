@@ -13,8 +13,6 @@ import {
   X,
   Compass,
   Heart,
-  ShieldCheck,
-  Trees
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { createBlogPost, updateBlogPost, getBlogPost, uploadPostImage } from "@/lib/api";
@@ -35,7 +33,7 @@ function WritePostContent() {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  const [loadingInitial, setLoadingInitial] = useState(false);
+  const [loadingInitial, setLoadingInitial] = useState(Boolean(editId));
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -64,23 +62,29 @@ function WritePostContent() {
 
   // If editId is provided, fetch existing post
   useEffect(() => {
-    if (editId) {
-      setLoadingInitial(true);
-      getBlogPost(editId)
-        .then((post) => {
-          setTitle(post.title);
-          setCategory(post.category);
-          setDivision(post.division);
-          setContent(post.content);
-          setSummary(post.summary || "");
-          setCoverImageUrl(post.coverImageUrl);
-        })
-        .catch((err) => {
-          console.error(err);
-          setErrorMessage("Failed to load existing post for editing.");
-        })
-        .finally(() => setLoadingInitial(false));
-    }
+    if (!editId) return;
+    let cancelled = false;
+    getBlogPost(editId)
+      .then((post) => {
+        if (cancelled) return;
+        setTitle(post.title);
+        setCategory(post.category);
+        setDivision(post.division);
+        setContent(post.content);
+        setSummary(post.summary || "");
+        setCoverImageUrl(post.coverImageUrl);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        console.error(err);
+        setErrorMessage("Failed to load existing post for editing.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingInitial(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [editId]);
 
   // Handle image upload to backend

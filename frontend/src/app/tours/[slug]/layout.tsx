@@ -79,7 +79,7 @@ export default async function TourLayout({ params, children }: Props) {
           availability: "https://schema.org/InStock",
         },
         image: tour.coverImageUrl,
-        itinerary: tour.itineraryDays?.map((d: any) => ({
+        itinerary: tour.itineraryDays?.map((d: { title?: string; description?: string }) => ({
           "@type": "DayAction",
           name: d.title,
           description: d.description,

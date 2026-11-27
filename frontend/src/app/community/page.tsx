@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
   MessageSquare,
@@ -10,14 +10,11 @@ import {
   Trash2,
   Edit3,
   Loader2,
-  Calendar,
-  MapPin,
   Send,
   Eye,
   AlertCircle,
   ChevronLeft,
   ChevronRight,
-  Compass
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -28,7 +25,6 @@ import {
   deleteBlogComment,
   getBlogPost,
   BlogPost,
-  BlogComment,
 } from "@/lib/api";
 import ImageWithFallback from "@/components/ImageWithFallback";
 import { useToast } from "@/lib/toast-context";
@@ -52,7 +48,7 @@ export default function CommunityPage() {
 
   // Active post for comments modal
   const [activePost, setActivePost] = useState<BlogPost | null>(null);
-  const [loadingActivePost, setLoadingActivePost] = useState(false);
+  const [, setLoadingActivePost] = useState(false);
   const [commentText, setCommentText] = useState("");
   const [submittingComment, setSubmittingComment] = useState(false);
 
@@ -105,17 +101,34 @@ export default function CommunityPage() {
   }, [selectedCategory, selectedDivision, searchQuery]);
 
   useEffect(() => {
-    fetchPosts();
-  }, [fetchPosts]);
-
-  // Reset page when filter changes
-  useEffect(() => {
-    setCurrentPage(1);
+    let cancelled = false;
+    getBlogPosts({
+      category: selectedCategory,
+      division: selectedDivision,
+      search: searchQuery.trim() || undefined,
+    })
+      .then((data) => {
+        if (cancelled) return;
+        setPosts(data);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        console.error(err);
+        setError("Unable to load travel stories. Please ensure the backend is active.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [selectedCategory, selectedDivision, searchQuery]);
 
-  // Pagination Slice
+  // Pagination Slice (clamped safely)
   const totalPages = Math.ceil(posts.length / postsPerPage);
-  const startIndex = (currentPage - 1) * postsPerPage;
+  const safePage = totalPages > 0 ? Math.min(currentPage, totalPages) : 1;
+  const startIndex = (safePage - 1) * postsPerPage;
   const paginatedPosts = posts.slice(startIndex, startIndex + postsPerPage);
 
   const handlePageChange = (page: number) => {
